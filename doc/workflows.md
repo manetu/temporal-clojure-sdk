@@ -173,6 +173,17 @@ You may use [temporal.workflow/await](https://cljdoc.org/d/io.github.manetu/temp
 
 > **Temporal Java SDK 1.40:** The SDK flags `CANCEL_AWAIT_TIMER_ON_CONDITION` and `VERSION_WAIT_FOR_MARKER` are now enabled by default.  The former cancels the timer backing a timed `await` once its condition is satisfied; the latter affects how `get-version` waits for its marker during replay.  Histories recorded by earlier SDK versions continue to replay correctly, and no code changes are required.  See [Replay Testing](replay_testing.md) to verify your own workflows.
 
+### Timer summaries and non-blocking await
+
+`temporal.workflow/sleep` and the timed form of `await` accept an optional options map with a `:summary` shown in the UI/CLI (Temporal Java SDK 1.41+):
+
+```clojure
+(w/sleep (Duration/ofHours 1) {:summary "cooldown"})
+(w/await (Duration/ofMinutes 5) {:summary "awaiting approval"} (fn [] (:approved @state)))
+```
+
+[temporal.workflow/await-async](https://cljdoc.org/d/io.github.manetu/temporal-sdk/CURRENT/api/temporal.workflow#await-async) is the non-blocking counterpart of `await`: it returns a promise that resolves when the predicate becomes true (or, with a duration, to `true`/`false` on condition/timeout), so it can be composed with other promises.
+
 ### Temporal Signals
 
 Your Workflow may send or receive [signals](https://cljdoc.org/d/io.github.manetu/temporal-sdk/CURRENT/api/temporal.signals).

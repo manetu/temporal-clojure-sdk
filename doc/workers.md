@@ -148,6 +148,10 @@ You can also customize the min/max bounds:
                                                        :max-pollers 10}})
 ```
 
+## Payload size limits
+
+Since Temporal Java SDK 1.41, workers retryably fail a workflow or activity task whose payloads exceed the namespace's size limit rather than sending it to the server.  Set `:disable-payload-error-limit true` in the worker options to restore the previous behavior.
+
 ## Shutdown Options
 
 ### Activity heartbeats during shutdown

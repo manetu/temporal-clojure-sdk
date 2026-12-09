@@ -7,7 +7,7 @@
             [temporal.client.options :as copts]
             [temporal.internal.utils :as u]
             [temporal.internal.search-attributes :as search-attributes])
-  (:import [io.temporal.testing TestWorkflowEnvironment TestEnvironmentOptions TestEnvironmentOptions$Builder]))
+  (:import [io.temporal.testing TemporalDevServerOptions TemporalDevServerOptions$Builder TestWorkflowEnvironment TestEnvironmentOptions TestEnvironmentOptions$Builder]))
 
 (defn set-search-attributes [^TestEnvironmentOptions$Builder builder attributes]
   (run! (fn [[name value]]
@@ -60,6 +60,70 @@ Valid search-attributes types: see [[temporal.workflow/upsert-search-attributes]
 
   (^TestWorkflowEnvironment [options]
    (TestWorkflowEnvironment/newInstance (test-env-options-> options))))
+
+(def ^:no-doc dev-server-options
+  {:existing-path     #(.setExistingPath ^TemporalDevServerOptions$Builder %1 %2)
+   :download-version  #(.setDownloadVersion ^TemporalDevServerOptions$Builder %1 %2)
+   :download-enabled  #(.setDownloadEnabled ^TemporalDevServerOptions$Builder %1 %2)
+   :ip                #(.setIp ^TemporalDevServerOptions$Builder %1 %2)
+   :port              #(.setPort ^TemporalDevServerOptions$Builder %1 (int %2))
+   :ui-enabled        #(.setUiEnabled ^TemporalDevServerOptions$Builder %1 %2)
+   :ui-port           #(.setUiPort ^TemporalDevServerOptions$Builder %1 (int %2))
+   :database-filename #(.setDatabaseFilename ^TemporalDevServerOptions$Builder %1 %2)
+   :log-level         #(.setLogLevel ^TemporalDevServerOptions$Builder %1 %2)
+   :log-format        #(.setLogFormat ^TemporalDevServerOptions$Builder %1 %2)
+   :startup-timeout   #(.setStartupTimeout ^TemporalDevServerOptions$Builder %1 %2)
+   :extra-args        #(.setExtraArgs ^TemporalDevServerOptions$Builder %1 ^java.util.List (vec %2))})
+
+(defn ^:no-doc dev-server-options->
+  ^TemporalDevServerOptions [params]
+  (u/build (TemporalDevServerOptions/newBuilder) dev-server-options params))
+
+(defn start-local
+  "
+Like [[create]], but backs the environment with a real Temporal dev server (the Temporal CLI's `temporal server
+start-dev`) instead of the in-memory mock.  Requires the Temporal CLI, which is downloaded automatically unless
+`:existing-path` is given.  (Not experimental as of Temporal Java SDK 1.41.)
+
+Use [[start]], [[get-client]], [[stop]] and [[synchronized-stop]] exactly as with [[create]].
+
+Arguments:
+
+- `options`: Same as [[create]]
+- `dev-server-options`: (optional) Dev server option map (see below)
+
+#### dev-server-options map
+
+| Value               | Description                                                | Type     | Default |
+| ------------------- | ---------------------------------------------------------- | -------- | ------- |
+| :existing-path      | Path of an existing Temporal CLI executable to use         | String   | |
+| :download-version   | CLI version to download                                    | String   | |
+| :download-enabled   | Whether the CLI may be downloaded                          | boolean  | true |
+| :ip                 | IP to bind the server to                                   | String   | |
+| :port               | Frontend port                                              | int      | random |
+| :ui-enabled         | Enable the Web UI                                          | boolean  | false |
+| :ui-port            | Web UI port                                                | int      | |
+| :database-filename  | Persist state to this file rather than in memory           | String   | |
+| :log-level          | Server log level                                           | String   | |
+| :log-format         | Server log format                                          | String   | |
+| :startup-timeout    | How long to wait for the server to come up                 | [Duration](https://docs.oracle.com/javase/8/docs/api//java/time/Duration.html) | |
+| :extra-args         | Additional CLI arguments                                   | [String] | |
+
+```clojure
+(let [env (start-local {} {:existing-path \"/opt/homebrew/bin/temporal\"})]
+  (start env {:task-queue ::my-queue})
+  ;; create and invoke workflows
+  (synchronized-stop env))
+```
+"
+  (^TestWorkflowEnvironment []
+   (start-local {} {}))
+
+  (^TestWorkflowEnvironment [options]
+   (start-local options {}))
+
+  (^TestWorkflowEnvironment [options dev-server-options]
+   (TestWorkflowEnvironment/startLocal (test-env-options-> options) (dev-server-options-> dev-server-options))))
 
 (defn start
   "

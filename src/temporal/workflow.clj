@@ -14,7 +14,7 @@
    [temporal.internal.workflow :as w])
   (:import [io.temporal.api.common.v1 WorkflowExecution]
            [io.temporal.common InitialVersioningBehavior]
-           [io.temporal.workflow ContinueAsNewOptions ContinueAsNewOptions$Builder DynamicQueryHandler DynamicUpdateHandler ExternalWorkflowStub TimerOptions TimerOptions$Builder Workflow WorkflowLock]
+           [io.temporal.workflow Async ContinueAsNewOptions ContinueAsNewOptions$Builder DynamicQueryHandler DynamicUpdateHandler ExternalWorkflowStub TimerOptions TimerOptions$Builder Workflow WorkflowLock]
            [java.util.function Supplier]
            [java.time Duration])
   (:refer-clojure :exclude [await]))
@@ -30,24 +30,70 @@
     (get [_]
       (f))))
 
-(defn await
-  "Efficiently parks the workflow until 'pred' evaluates to true.  Re-evaluates on each state transition"
-  ([pred]
-   (Workflow/await (->supplier pred)))
-  ([^Duration duration pred]
-   (Workflow/await duration (->supplier pred))))
-
-(defn sleep
-  "Efficiently parks the workflow for 'duration'"
-  [^Duration duration]
-  (Workflow/sleep duration))
-
 (def ^:no-doc timer-options-spec
   {:summary #(.setSummary ^TimerOptions$Builder %1 %2)})
 
 (defn ^:no-doc timer-options->
   ^TimerOptions [options]
   (u/build (TimerOptions/newBuilder (TimerOptions/getDefaultInstance)) timer-options-spec options))
+
+(defn await
+  "
+Efficiently parks the workflow until 'pred' evaluates to true.  Re-evaluates on each state transition.
+
+With a 'duration', returns true if 'pred' became true, or false if the duration elapsed first.  The 3-arity form
+also accepts a timer options map (since Temporal Java SDK 1.41):
+
+| Value     | Description                                                    | Type   | Default |
+| --------- | --------------------------------------------------------------| ------ | ------- |
+| :summary  | Single-line fixed summary shown in UI/CLI (Temporal Markdown) | String | |
+
+```clojure
+(await (Duration/ofMinutes 5) {:summary \"awaiting approval\"} #(:approved @state))
+```
+"
+  ([pred]
+   (Workflow/await (->supplier pred)))
+  ([^Duration duration pred]
+   (Workflow/await duration (->supplier pred)))
+  ([^Duration duration options pred]
+   (Workflow/await duration (timer-options-> options) (->supplier pred))))
+
+(defn await-async
+  "
+Non-blocking variant of [[await]].  Returns a promise that resolves once 'pred' evaluates to true.  Re-evaluates on
+each state transition.  Compose the result with other promises (e.g. [[temporal.promise/race]]).
+
+With a 'duration', the promise resolves to true if 'pred' became true, or false if the duration elapsed first.
+(since Temporal Java SDK 1.41)
+
+```clojure
+@(await-async #(:ready @state))
+@(await-async (Duration/ofSeconds 30) #(:ready @state)) ;; => true | false
+```
+"
+  ([pred]
+   (ip/->PromiseAdapter (Async/await (->supplier pred))))
+  ([^Duration duration pred]
+   (ip/->PromiseAdapter (Async/await duration (->supplier pred)))))
+
+(defn sleep
+  "
+Efficiently parks the workflow for 'duration'.  An optional timer options map may be supplied (since Temporal Java
+SDK 1.41):
+
+| Value     | Description                                                    | Type   | Default |
+| --------- | --------------------------------------------------------------| ------ | ------- |
+| :summary  | Single-line fixed summary shown in UI/CLI (Temporal Markdown) | String | |
+
+```clojure
+(sleep (Duration/ofHours 1) {:summary \"cooldown\"})
+```
+"
+  ([^Duration duration]
+   (Workflow/sleep duration))
+  ([^Duration duration options]
+   (Workflow/sleep duration (timer-options-> options))))
 
 (defn new-timer
   "
