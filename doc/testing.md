@@ -44,3 +44,13 @@ The primary difference between this test and a real-world application is the use
 Typical tests may opt to create the testing environment within a [fixture](https://clojuredocs.org/clojure.test/use-fixtures), but this is left as an exercise to the reader.
 
 The testing environment may be cleanly shutdown with [temporal.testing.env/stop](https://cljdoc.org/d/io.github.manetu/temporal-sdk/CURRENT/api/temporal.testing.env#stop).
+## Testing against a real dev server
+
+`temporal.testing.env/start-local` takes the same options as `create` but backs the environment with the Temporal CLI dev server (`temporal server start-dev`) instead of the in-memory mock, which is useful for features the mock does not implement.  It requires the Temporal CLI (downloaded automatically unless `:existing-path` is given) and `org.apache.commons/commons-compress` on the test classpath.
+
+```clojure
+(let [env (e/start-local {} {:existing-path "/opt/homebrew/bin/temporal"})]
+  (e/start env {:task-queue ::my-queue})
+  ;; ...
+  (e/synchronized-stop env))
+```

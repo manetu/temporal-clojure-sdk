@@ -48,6 +48,10 @@ If you need to explicitly control TLS behavior:
                                                    :key-path  "client.key"})})
 ```
 
+### Post-quantum key exchange
+
+TLS goes through the JDK provider (the BoringSSL natives in `temporal-shaded` cannot load because of netty relocation), so hybrid post-quantum key exchange (`X25519MLKEM768`) is available when running on JDK 27+, where it is a default JSSE named group.  Whether it is actually negotiated also depends on the server or TLS terminator.  This protects key exchange only; it does not add post-quantum certificate authentication.
+
 ### gRPC Transport Compression
 
 Since Temporal Java SDK 1.36, **GZIP compression is enabled by default** on all gRPC calls. This is transparent to most users but may make traffic harder to inspect with tools like Wireshark or grpcurl.

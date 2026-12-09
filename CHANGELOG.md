@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+### Temporal Java SDK 1.40.0 → 1.42.0
+
+Bumped `io.temporal/temporal-shaded` and `temporal-opentracing` to 1.42.0.
+
+**Post-quantum TLS (important caveat)**
+
+- 1.42 upgrades gRPC Java to 1.86, whose bundled BoringSSL prefers the hybrid `X25519MLKEM768` key-exchange group.  **That path is not active through `temporal-shaded`:** it relocates netty to `io.temporal.shaded.io.grpc.netty.shaded.*` but ships the tcnative natives under their unrelocated names, so `OpenSsl/isAvailable` is false (same in 1.40) and TLS uses the JDK provider.  Hybrid ML-KEM key exchange is therefore provided by the JDK's JSSE (a default named group as of JDK 27; `temporal.test.tls-test` asserts it).  This is key exchange only, not post-quantum certificates.
+- Applications that must negotiate PQC on older JDKs should run on JDK 27+, or supply their own `:ssl-context` / channel built on an unshaded `grpc-netty-shaded` 1.86 with working BoringSSL natives.
+
+**Breaking changes reviewed (no action required)**
+
+- New methods on `WorkflowOutboundCallsInterceptor` (1.41, 1.42) only affect custom implementations; this library implements none.
+- `@TemporalOperation` / Nexus handler changes and the `temporal-spring-ai` BOM removal are not used here.
+- 1.42 adds a `worker_commands` label to RPC metrics; update Prometheus queries that match exact label sets.
+- Since 1.41, workers retryably fail tasks whose payloads exceed the namespace size limit (opt-out: `:disable-payload-error-limit`).
+
+**New (now wrapped)**
+
+- `temporal.workflow/sleep` and timed `await` accept a `{:summary ...}` timer options map (1.41).
+- `temporal.workflow/await-async`: non-blocking `await` returning a promise (1.41).
+- Worker option `:disable-payload-error-limit`; worker-factory option `:logger-tag-prefix` (1.41).
+- `temporal.testing.env/start-local`: test environment backed by the real dev server, no longer experimental (1.41).  Needs `org.apache.commons/commons-compress` on the classpath.
+
+**Fixed upstream (picked up automatically)**
+
+- Schedule action headers survive describe/update; `ActivityClient` sends the `temporal-namespace` header (standalone activities with Cloud API keys); test-server retry-deadline fix; 1.41.1 fixes updates hanging on the time-skipping test server.
+
+**Deliberately not wrapped (experimental, tracked only)**
+
+- Event Groups, child-workflow `VersioningOverride`, `GetVersionOptions`/`UpsertMemoOptions`, `PayloadLimitsOptions`, external storage (incl. GCS driver), `TransferTypeConverter`, `Copyable`, client config extensions.
+
 ### promesa 11.0.678 → 12.0.1
 
 Bumped `funcool/promesa` to 12.0.1.

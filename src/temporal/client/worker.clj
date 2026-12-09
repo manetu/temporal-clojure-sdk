@@ -45,6 +45,7 @@ Options for configuring the worker-factory (See [[start]])
 | :plugins                                       | Collection of plugins to customize worker behavior (since Temporal Java SDK 1.33).  | [WorkerPlugin](https://javadoc.io/doc/io.temporal/temporal-sdk/latest/io/temporal/worker/WorkerPlugin.html) | |
 | :workflow-cache-size                           | To avoid constant replay of code the workflow objects are cached on a worker. This cache is shared by all workers created by the Factory. | int | 600 |
 | :using-virtual-workflow-threads                | Use Virtual Threads for all workflow threads across all workers created by this factory. This option is only supported for JDK >= 21. If set then :max-workflow-thread-count is ignored. | boolean | false       |
+| :logger-tag-prefix                             | Prefix for the structured-logging tags (MDC keys) the SDK sets in worker context (since Temporal Java SDK 1.41). | String | |
 | :shutdown-check-interval                       | Polling interval used during graceful shutdown to check whether all tasks have drained. **Test-only** — Temporal discourages changing this in production; it is useful for speeding up worker shutdown in unit tests. | [Duration](https://docs.oracle.com/javase/8/docs/api//java/time/Duration.html) | 50ms |
 "
 
@@ -54,7 +55,8 @@ Options for configuring the worker-factory (See [[start]])
    :plugins                              #(.setPlugins ^WorkerFactoryOptions$Builder %1 (into-array WorkerPlugin %2))
    :workflow-cache-size                  #(.setWorkflowCacheSize ^WorkerFactoryOptions$Builder %1 %2)
    :using-virtual-workflow-threads       #(.setUsingVirtualWorkflowThreads ^WorkerFactoryOptions$Builder %1 %2)
-   :shutdown-check-interval              #(.setShutdownCheckInterval ^WorkerFactoryOptions$Builder %1 %2)})
+   :shutdown-check-interval              #(.setShutdownCheckInterval ^WorkerFactoryOptions$Builder %1 %2)
+   :logger-tag-prefix                    #(.setLoggerTagPrefix ^WorkerFactoryOptions$Builder %1 %2)})
 
 (defn ^:no-doc worker-factory-options->
   ^WorkerFactoryOptions [params]
@@ -119,6 +121,7 @@ Options for configuring workers (See [[start]])
 | :allow-activity-heartbeat-during-shutdown       |           | When true, removes the restriction on activity heartbeats during graceful shutdown. **Trade-off:** enabling this makes `ActivityWorkerShutdownException` undetectable — activities can no longer distinguish normal heartbeat failure from worker shutdown. | boolean | false |
 | :disable-eager-execution                        |           | Disables eager activity execution, where the server piggybacks an activity task directly onto a workflow task completion response instead of a separate poll. | boolean | false |
 | :max-eager-activity-reservations-per-workflow-task |         | Maximum number of activity slots reserved for eager execution when completing a workflow task. Must be positive; use `:disable-eager-execution` to turn eager execution off entirely — setting this to `0` fails at worker start rather than at options-build time. (Temporal Java SDK 1.38+) | int | 3 |
+| :disable-payload-error-limit                    |           | Since Temporal Java SDK 1.41, workers retryably fail a workflow or activity task whose payloads exceed the namespace's size limit instead of sending it to the server. Set to true to restore the previous behavior. | boolean | false |
 
 #### dispatch-table
 
@@ -159,7 +162,8 @@ Options for configuring workers (See [[start]])
    :nexus-task-pollers-behavior                      #(.setNexusTaskPollersBehavior ^WorkerOptions$Builder %1 (poller-behavior-> %2))
    :allow-activity-heartbeat-during-shutdown         #(.setAllowActivityHeartbeatDuringShutdown ^WorkerOptions$Builder %1 %2)
    :disable-eager-execution                          #(.setDisableEagerExecution ^WorkerOptions$Builder %1 %2)
-   :max-eager-activity-reservations-per-workflow-task #(.setMaxEagerActivityReservationsPerWorkflowTask ^WorkerOptions$Builder %1 %2)})
+   :max-eager-activity-reservations-per-workflow-task #(.setMaxEagerActivityReservationsPerWorkflowTask ^WorkerOptions$Builder %1 %2)
+   :disable-payload-error-limit                      #(.setDisablePayloadErrorLimit ^WorkerOptions$Builder %1 %2)})
 
 (defn ^:no-doc worker-options->
   ^WorkerOptions [params]

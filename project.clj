@@ -1,4 +1,4 @@
-(defproject io.github.manetu/temporal-sdk "2.4.2-SNAPSHOT"
+(defproject io.github.manetu/temporal-sdk "2.5.0-SNAPSHOT"
   :description "A Temporal SDK for Clojure"
   :url "https://github.com/manetu/temporal-clojure-sdk"
   :license {:name "Apache License 2.0"
@@ -14,7 +14,7 @@
   :dependencies [[org.clojure/clojure "1.12.6"]
                  [org.clojure/core.async "1.9.865"]
                  [org.clojure/tools.analyzer.jvm "1.3.4"]
-                 [io.temporal/temporal-shaded "1.40.0"]
+                 [io.temporal/temporal-shaded "1.42.0"]
                  [com.jayway.jsonpath/json-path "3.0.0"]
                  [com.taoensso/encore "3.172.1"]
                  [com.taoensso/timbre "6.8.0"]
@@ -35,9 +35,10 @@
                                     [criterium "0.4.6"]
                                     [eftest "0.6.0"]
                                     [mockery "0.1.4"]
-                                    [io.temporal/temporal-opentracing "1.40.0"]
+                                    [io.temporal/temporal-opentracing "1.42.0"]
                                     [io.opentracing/opentracing-mock "0.33.0"]
-                                    [same/ish "0.1.7"]]
+                                    [same/ish "0.1.7"]
+                                    [org.apache.commons/commons-compress "1.28.0"]]
                    :resource-paths ["test/temporal/test/resources"]}}
   :cloverage {:runner :eftest
               :runner-opts {:multithread? false
